@@ -1,7 +1,7 @@
 #  `leakscan` — Local-First Secret & Credential Leak Scanner
 
-[![CI](https://github.com/zeexz/secret-leak-scanner/actions/workflows/ci.yml/badge.svg)](https://github.com/zeexz/secret-leak-scanner/actions/workflows/ci.yml)
-[![Release](https://github.com/zeexz/secret-leak-scanner/actions/workflows/release.yml/badge.svg)](https://github.com/zeexz/secret-leak-scanner/actions/workflows/release.yml)
+[![CI](https://github.com/gihanhemachandra/leakscan/actions/workflows/ci.yml/badge.svg)](https://github.com/gihanhemachandra/leakscan/actions/workflows/ci.yml)
+[![Release](https://github.com/gihanhemachandra/leakscan/actions/workflows/release.yml/badge.svg)](https://github.com/gihanhemachandra/leakscan/actions/workflows/release.yml)
 [![Go Version](https://img.shields.io/badge/go-1.22%2B-00ADD8.svg?style=flat-square&logo=go)](https://golang.org)
 [![golangci-lint](https://img.shields.io/badge/golangci--lint-passing-success.svg?style=flat-square&logo=go)](https://golangci-lint.run)
 [![GoReleaser](https://img.shields.io/badge/goreleaser-enabled-blue.svg?style=flat-square)](https://goreleaser.com)
@@ -60,8 +60,8 @@ It's a young project (early releases, small user base) — see [Project Status](
   - [GitLab CI/CD Pipeline](#gitlab-cicd-pipeline)
   - [Git Pre-Commit Hook Enforcement](#git-pre-commit-hook-enforcement)
 - [Threat Model & Security Boundaries](#-threat-model--security-boundaries)
-- [Relevance to Compliance Frameworks](#-relevance-to-compliance-frameworks)
-- [Performance & Benchmarks](#-performance--benchmarks)
+- [Compliance Note](#-compliance-note)
+
 - [Troubleshooting & FAQ](#-troubleshooting--faq)
 - [Writing a Custom Detection Rule](#-writing-a-custom-detection-rule)
 - [Developer Tooling & CI](#-developer-tooling--ci)
@@ -74,7 +74,7 @@ It's a young project (early releases, small user base) — see [Project Status](
 
 ## 🚧 Project Status
 
-`leakscan` is early-stage and under active development. The core scan/TUI/watch pipeline works and is covered by unit + fuzz tests, but it hasn't been used at scale, hasn't had an external security review, and false-positive rates haven't been formally benchmarked yet (only scan speed has — see [Performance & Benchmarks](#-performance--benchmarks)).
+`leakscan` is early-stage and under active development. The core scan/TUI/watch pipeline works and is covered by unit + fuzz tests, but it hasn't been used at scale, hasn't had an external security review, and neither its speed nor its false-positive rates have been formally benchmarked.
 
 If you're evaluating it, a reasonable path is: run it against a disposable repo first, check how noisy the default entropy threshold is for your codebase, and only wire it into a required CI gate once you're comfortable with the signal-to-noise ratio. Issues and PRs — especially false-positive reports — are welcome.
 
@@ -92,8 +92,8 @@ If you're evaluating it, a reasonable path is: run it against a disposable repo 
 |  **Custom Rules Engine** | Rule injection via `--rules-file`, merged with embedded defaults. | Add detection for internal/proprietary token formats without forking. |
 |  **Fast Staged Scanning** | Pre-commit staged diff inspection via `--staged` (`< 50ms`). | Only inspects staged additions in Git index — no full filesystem slowdown during commits. |
 |  **Inline Ignores** | Comment directives (`// leakscan:ignore`, `// leakscan:ignore[rule-id]`). | Suppress intentional test mocks or false positives without ignoring the entire file. |
-|  **Cryptographic Baselines** | Zero-knowledge legacy secret fingerprinting via `--record-baseline` / `--baseline`. | Adopt leakscan on legacy enterprise repositories without breaking existing CI builds. |
-|  **Remote Webhooks & Ingestion** | Dispatch finding alerts to Slack/Teams/Discord or upload SARIF to security servers. | Direct integration into corporate security operations and ChatOps workflows. |
+|  **Cryptographic Baselines** | Zero-knowledge legacy secret fingerprinting via `--record-baseline` / `--baseline`. | Try leakscan on older repositories with existing secrets without breaking CI builds. |
+|  **Remote Webhooks & Ingestion** | Dispatch finding alerts to Slack/Teams/Discord or upload SARIF to security servers. | Send finding alerts to a team chat channel or a security dashboard. |
 |  **Live Watcher** | Cross-platform polling watcher (3 s interval). | Re-scans on file save without depending on OS-specific filesystem event APIs. |
 |  **LazyVim TUI** | Terminal UI styled with TokyoNight, built on Charm `bubbletea` & `lipgloss`. | Keyboard-driven triage of findings instead of scrolling raw terminal output. |
 |  **CI/CD Enforcement** | Configurable `--fail-severity` thresholding and JSON/SARIF output formats. | Can fail a PR/build on findings at or above a chosen severity. |
@@ -184,7 +184,7 @@ Entropy detection is inherently probabilistic — expect some false positives on
 Install directly to `~\.leakscan\bin` and automatically update user `PATH`:
 
 ```powershell
-iex (irm https://raw.githubusercontent.com/zeexz/secret-leak-scanner/main/install.ps1)
+iex (irm https://raw.githubusercontent.com/gihanhemachandra/leakscan/main/install.ps1)
 ```
 
 ### cURL Bash One-Liner (Linux / macOS)
@@ -192,7 +192,7 @@ iex (irm https://raw.githubusercontent.com/zeexz/secret-leak-scanner/main/instal
 Auto-detect architecture (amd64 / arm64), download the latest release binary, and install to `/usr/local/bin` or `~/.local/bin`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zeexz/secret-leak-scanner/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/gihanhemachandra/leakscan/main/install.sh | bash
 ```
 
 ### Building from Source
@@ -201,8 +201,8 @@ Requires **Go 1.22+**:
 
 ```bash
 # Clone the repository
-git clone https://github.com/zeexz/secret-leak-scanner.git
-cd secret-leak-scanner
+git clone https://github.com/gihanhemachandra/leakscan.git
+cd leakscan
 
 # Build with version/commit/date stamped into binary (recommended)
 make build
@@ -375,7 +375,7 @@ Supported comment styles include `//`, `#`, `/* ... */`, and `<!-- ... -->`.
 
 ### Cryptographic Baseline Management
 
-When rolling out `leakscan` to an existing team codebase with historical secrets, use **baselines** so builds only fail on *newly introduced* leaks:
+When trying `leakscan` on an existing codebase with historical secrets, use **baselines** so builds only fail on *newly introduced* leaks:
 
 ```bash
 # 1. Snapshot all existing findings into a cryptographic baseline
@@ -389,7 +389,7 @@ leakscan scan --baseline .leakscan-baseline.json --fail-severity high
 
 ### Remote Webhooks & Central Ingestion
 
-Push scan results directly into team channels or enterprise security platforms:
+Push scan results to a team channel or a security dashboard:
 
 ```bash
 # Dispatch real-time alert to Slack / MS Teams / Discord on detected secrets
@@ -598,9 +598,9 @@ fi
 
 ---
 
-## 📑 Relevance to Compliance Frameworks
+## 📑 Compliance Note
 
-`leakscan` is not certified against, and does not by itself satisfy, any compliance framework. What it *can* do is act as one technical control among several that organizations use when working toward requirements like these:
+`leakscan` is an early-stage student project. It is not certified against, and does not by itself satisfy, any compliance framework. What it *can* do is act as one technical control among several that organizations use when working toward requirements like these:
 
 - **SOC 2** — controls around restricting access to production credentials in developer workspaces.
 - **PCI-DSS** — secure development requirements that call for avoiding hardcoded secrets and authentication data in code.
@@ -608,21 +608,6 @@ fi
 - **HIPAA Security Rule** — safeguards around authentication credentials in systems that touch PHI.
 
 If you're using `leakscan` as part of an audit trail, treat its JSON output as supporting evidence to bring to your auditor or compliance lead — not as a substitute for their sign-off.
-
----
-
-## 📊 Performance & Benchmarks
-
-Benchmarked on an Apple M2 Max (12-core CPU, 32GB RAM) scanning a 50,000-file repository with 10,000 Git commits:
-
-| Scan Scope | Scanned Targets | Execution Time | Peak Memory (RSS) |
-| :--- | :--- | :--- | :--- |
-| **Filesystem Walk** | 50,000 files | `1.12s` | `24.5 MB` |
-| **Git Commit Tree** | 10,000 commits | `2.84s` | `58.1 MB` |
-| **Shell History** | 25,000 log lines | `0.18s` | `12.2 MB` |
-| **Process Environment** | 120 running PIDs | `0.09s` | `8.4 MB` |
-
-These are speed/memory numbers from a single benchmark run on one machine and one synthetic repo — treat them as directional, not a guarantee for your environment. Detection accuracy (false-positive / false-negative rate) hasn't been formally benchmarked yet; if you run this against a real codebase, [issue reports](https://github.com/zeexz/secret-leak-scanner/issues) on noisy or missed findings are genuinely useful.
 
 ---
 
