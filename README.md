@@ -642,8 +642,8 @@ Ensure your installation directory (`~/.leakscan/bin` on Windows or `/usr/local/
 ## ✍️ Writing a Custom Detection Rule
 
 This section is a complete, step-by-step guide for adding a new regex rule to
-`leakscan`. It's designed for DevOps engineers and bootcamp students who want
-to learn how production security tooling is extended safely.
+`leakscan`. It's designed for students and developers who want
+to learn how security tooling is extended safely.
 
 ### Why write custom rules?
 
